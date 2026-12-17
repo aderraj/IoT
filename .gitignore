@@ -1,0 +1,92 @@
+# Secrets & credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.csr
+*.pfx
+*.p12
+id_rsa*
+id_ed25519*
+authorized_keys
+*secret*.yaml
+*secret*.yml
+!*.sealed.yaml
+!*.sops.yaml
+!*.enc.yaml
+!*.example.yaml
+
+# Vagrant
+.vagrant/
+*.box
+*.vdi
+*.vmdk
+*.vhd
+*.vhdx
+*.ova
+*.qcow2
+Vagrantfile.local
+
+# Kubernetes, K3s & K3d
+kubeconfig
+kubeconfig.*
+*.kubeconfig
+.kube/
+k3s.yaml
+k3s-config.yaml
+node-token
+server/config.yaml
+agent/config.yaml
+server/token
+server/tls/
+server/db/
+data/k3s/
+k3d-data/
+.k3d/
+charts/*.tgz
+charts/tmpcharts-*
+rendered/
+dist/
+*.rendered.yaml
+*.generated.yaml
+
+# ArgoCD
+.argocd/
+argocd-config
+argocd-admin-password*
+
+# Local GitLab & Runner
+gitlab/config/
+gitlab/data/
+gitlab/logs/
+gitlab-data/
+gitlab-logs/
+gitlab-config/
+initial_root_password
+gitlab-runner/config.toml
+.gitlab-runner/
+
+# Logs, temp & OS/IDE
+*.log
+*.tmp
+*.bak
+*.swp
+*~
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Docker Compose
+docker-compose.override.yml
+docker-compose.override.yaml
+compose.override.yml
+compose.override.yaml
+.docker/
+secrets/
+
+# Helm
+Chart.lock
+.helm/
