@@ -1,0 +1,54 @@
+# -*- mode: ruby -*-
+# vi: set ft=ruby :s
+
+# All Vagrant configuration is done below. The "2" in Vagrant.configure
+# configures the configuration version (we support older styles for
+# backwards compatibility). Please don't change it unless you know what
+# you're doing.
+
+SERVER_IP = "192.168.56.110"
+WORKER_IP = "192.168.56.111"
+K3S_TOKEN = "super-secret-k3s-token"
+
+Vagrant.configure("2") do |config|
+  # The most common configuration options are documented and commented below.
+  # For a complete reference, please see the online documentation at
+  # https://docs.vagrantup.com.
+
+  # Every Vagrant development environment requires a box. You can search for
+  # boxes at https://vagrantcloud.com/search.
+  config.vm.box = "almalinux/10"
+  config.vm.box_url = "https://vagrant.almalinux.org/almalinux/10"
+
+  config.vm.box_check_update = false
+  config.vm.synced_folder ".", "/vagrant", disabled: true
+
+  config.vm.provider :libvirt do |lv|
+    lv.cpu_mode = "host-passthrough"
+    lv.graphics_type = "none"
+    lv.disk_driver :cache => "writeback"
+  end
+
+  config.vm.define "aderrajS" do |server|
+    server.vm.hostname = "aderrajS"
+    server.vm.network "private_network", ip: SERVER_IP
+    server.vm.provision "shell", path: "scripts/server.sh", args: [SERVER_IP, K3S_TOKEN]
+
+    server.vm.provider :libvirt do |lv|
+      lv.cpus = 1
+      lv.memory = 2048
+    end
+  end
+
+  config.vm.define "aderrajSW" do |worker|
+    worker.vm.hostname = "aderrajSW"
+    worker.vm.network "private_network", ip: WORKER_IP
+    worker.vm.provision "shell", path: "scripts/worker.sh", args: [SERVER_IP, WORKER_IP, K3S_TOKEN]
+
+    worker.vm.provider :libvirt do |lv|
+      lv.cpus = 1
+      lv.memory = 512
+    end
+  end
+
+end
