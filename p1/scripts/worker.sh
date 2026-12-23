@@ -7,9 +7,41 @@ SERVER_IP="$1"
 WORKER_IP="$2"
 TOKEN="$3"
 
-IFACE=$(ip -o -4 addr list | awk -v ip="${WORKER_IP}/" 'index($4, ip) == 1 {print $2; exit}')
+find_iface() {
+    ip -o -4 addr list | awk -v ip="${1}/" 'index($4, ip) == 1 {print $2; exit}'
+}
+
+IFACE=""
+i=0
+while [ "$i" -lt 10 ]; do
+    IFACE=$(find_iface "$WORKER_IP")
+    [ -n "$IFACE" ] && break
+    sleep 1
+    i=$((i + 1))
+done
+
+if [ -z "$IFACE" ]; then
+    DEFAULT_IFACE=$(ip -o -4 route show default | awk '{print $5; exit}' || true)
+    ALT_IFACE=$(ip -o link show | awk -F': ' '{print $2}' | awk -F'@' '{print $1}' | \
+        grep -vxE "lo|${DEFAULT_IFACE:-__none__}|flannel.*|cni.*|veth.*|docker.*|br-.*" | head -n1 || true)
+    if [ -n "$ALT_IFACE" ]; then
+        echo "INFO: ${WORKER_IP} not assigned yet; configuring ${ALT_IFACE}..."
+        if command -v nmcli >/dev/null 2>&1; then
+            nmcli con delete "vagrant-${ALT_IFACE}" >/dev/null 2>&1 || true
+            nmcli con add type ethernet ifname "$ALT_IFACE" con-name "vagrant-${ALT_IFACE}" \
+                ipv4.method manual ipv4.addresses "${WORKER_IP}/24" autoconnect yes >/dev/null
+            nmcli con up "vagrant-${ALT_IFACE}" >/dev/null
+        else
+            ip link set "$ALT_IFACE" up
+            ip addr add "${WORKER_IP}/24" dev "$ALT_IFACE"
+        fi
+        IFACE=$(find_iface "$WORKER_IP")
+    fi
+fi
+
 if [ -z "$IFACE" ]; then
     echo "ERROR: Could not find network interface for ${WORKER_IP}" >&2
+    ip -o -4 addr list >&2 || true
     exit 1
 fi
 
