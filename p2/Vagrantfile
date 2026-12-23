@@ -1,0 +1,30 @@
+# -*- mode: ruby -*-
+# vi: set ft=ruby :
+
+SERVER_IP = "192.168.56.110"
+
+Vagrant.configure("2") do |config|
+  config.vm.box = "almalinux/10"
+  config.vm.box_url = "https://vagrant.almalinux.org/almalinux/10"
+  config.vm.box_check_update = false
+  config.vm.synced_folder ".", "/vagrant", disabled: true
+
+  config.vm.provider :libvirt do |lv|
+    lv.cpu_mode = "host-passthrough"
+    lv.graphics_type = "none"
+    lv.disk_driver :cache => "writeback"
+  end
+
+  config.vm.define "aderrajS" do |server|
+    server.vm.hostname = "aderrajS"
+    server.vm.network "private_network", ip: SERVER_IP
+    server.vm.provision "shell", privileged: false, inline: "rm -rf /tmp/confs"
+    server.vm.provision "file", source: "confs/", destination: "/tmp/confs"
+    server.vm.provision "shell", path: "scripts/server.sh", args: [SERVER_IP]
+
+    server.vm.provider :libvirt do |lv|
+      lv.cpus = 2
+      lv.memory = 2048
+    end
+  end
+end
