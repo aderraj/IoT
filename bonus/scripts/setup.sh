@@ -24,5 +24,5 @@ k -n argocd wait application/playground --timeout=900s \
 k -n argocd wait application/playground --timeout=900s --for=jsonpath='{.status.sync.status}'=Synced
 k -n argocd wait application/playground --timeout=900s --for=jsonpath='{.status.health.status}'=Healthy
 k -n dev rollout status deployment/playground --timeout=600s
-curl -fsS --retry 30 --retry-connrefused --retry-delay 2 http://localhost:8888/
+curl -fsS --retry 30 --retry-connrefused --retry-delay 1 http://localhost:8888/
 echo

@@ -15,8 +15,8 @@ fi
 
 if ! lsmod | grep -q '^br_netfilter '; then
     if ! modprobe br_netfilter 2>/dev/null; then
-        dnf install -y -q --setopt=install_weak_deps=False "kernel-modules-extra-$(uname -r)" || \
-            dnf install -y -q --setopt=install_weak_deps=False kernel-modules-extra
+        dnf install -y -q --setopt=install_weak_deps=False --setopt=max_parallel_downloads=10 "kernel-modules-extra-$(uname -r)" || \
+            dnf install -y -q --setopt=install_weak_deps=False --setopt=max_parallel_downloads=10 kernel-modules-extra
         modprobe br_netfilter
     fi
 fi
@@ -48,7 +48,7 @@ fi
 # Download and configure K3s agent right away so it overlaps with server startup
 # when booting in parallel with `vagrant up --parallel`.
 if [ ! -x /usr/local/bin/k3s ]; then
-    curl -sfL https://get.k3s.io | \
+    curl -sfL --retry 3 --retry-delay 1 https://get.k3s.io | \
         K3S_URL="https://${SERVER_IP}:6443" \
         K3S_TOKEN="$TOKEN" \
         INSTALL_K3S_SKIP_ENABLE=true \

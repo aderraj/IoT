@@ -14,8 +14,8 @@ fi
 
 if ! lsmod | grep -q '^br_netfilter '; then
     if ! modprobe br_netfilter 2>/dev/null; then
-        dnf install -y -q --setopt=install_weak_deps=False "kernel-modules-extra-$(uname -r)" || \
-            dnf install -y -q --setopt=install_weak_deps=False kernel-modules-extra
+        dnf install -y -q --setopt=install_weak_deps=False --setopt=max_parallel_downloads=10 "kernel-modules-extra-$(uname -r)" || \
+            dnf install -y -q --setopt=install_weak_deps=False --setopt=max_parallel_downloads=10 kernel-modules-extra
         modprobe br_netfilter
     fi
 fi
@@ -46,7 +46,7 @@ if systemctl is-active --quiet firewalld; then
 fi
 
 if [ ! -x /usr/local/bin/k3s ]; then
-    curl -sfL https://get.k3s.io | \
+    curl -sfL --retry 3 --retry-delay 1 https://get.k3s.io | \
         K3S_TOKEN="$TOKEN" \
         INSTALL_K3S_EXEC="server --node-ip=${SERVER_IP} --flannel-iface=${IFACE} --write-kubeconfig-mode=644 --disable=traefik,servicelb,local-storage,metrics-server" \
         sh -

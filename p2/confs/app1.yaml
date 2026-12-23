@@ -16,6 +16,12 @@ spec:
         - name: app1
           image: nginx:alpine
           imagePullPolicy: IfNotPresent
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
           ports:
             - containerPort: 80
           command: ["/bin/sh", "-c"]

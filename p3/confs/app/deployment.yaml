@@ -16,5 +16,6 @@ spec:
       containers:
         - name: playground
           image: wil42/playground:v1
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8888

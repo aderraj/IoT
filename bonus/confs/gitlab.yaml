@@ -48,13 +48,23 @@ spec:
       containers:
         - name: gitlab
           image: gitlab/gitlab-ce:latest
-          imagePullPolicy: Always
+          imagePullPolicy: IfNotPresent
           env:
             - name: GITLAB_OMNIBUS_CONFIG
               value: |
                 external_url 'http://gitlab.gitlab.svc.cluster.local'
                 prometheus_monitoring['enable'] = false
+                alertmanager['enable'] = false
+                node_exporter['enable'] = false
+                redis_exporter['enable'] = false
+                postgres_exporter['enable'] = false
+                gitlab_exporter['enable'] = false
+                registry['enable'] = false
+                gitlab_kas['enable'] = false
+                gitlab_pages['enable'] = false
                 puma['worker_processes'] = 2
+                puma['min_threads'] = 1
+                puma['max_threads'] = 2
                 sidekiq['concurrency'] = 10
           ports:
             - containerPort: 80

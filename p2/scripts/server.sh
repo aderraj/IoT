@@ -13,8 +13,8 @@ fi
 
 if ! lsmod | grep -q '^br_netfilter '; then
     if ! modprobe br_netfilter 2>/dev/null; then
-        dnf install -y -q --setopt=install_weak_deps=False "kernel-modules-extra-$(uname -r)" || \
-            dnf install -y -q --setopt=install_weak_deps=False kernel-modules-extra
+        dnf install -y -q --setopt=install_weak_deps=False --setopt=max_parallel_downloads=10 "kernel-modules-extra-$(uname -r)" || \
+            dnf install -y -q --setopt=install_weak_deps=False --setopt=max_parallel_downloads=10 kernel-modules-extra
         modprobe br_netfilter
     fi
 fi
@@ -47,7 +47,7 @@ if systemctl is-active --quiet firewalld; then
 fi
 
 if [ ! -x /usr/local/bin/k3s ]; then
-    curl -sfL https://get.k3s.io | \
+    curl -sfL --retry 3 --retry-delay 1 https://get.k3s.io | \
         INSTALL_K3S_EXEC="server --node-ip=${SERVER_IP} --flannel-iface=${IFACE} --write-kubeconfig-mode=644 --disable=local-storage,metrics-server" \
         sh -
 elif ! systemctl is-active --quiet k3s; then
@@ -61,11 +61,18 @@ done
 
 /usr/local/bin/k3s kubectl apply -f /tmp/confs/
 
-/usr/local/bin/k3s kubectl rollout status deployment/app1 --timeout=180s
-/usr/local/bin/k3s kubectl rollout status deployment/app2 --timeout=180s
-/usr/local/bin/k3s kubectl rollout status deployment/app3 --timeout=180s
+/usr/local/bin/k3s kubectl rollout status deployment/app1 --timeout=180s &
+PID1=$!
+/usr/local/bin/k3s kubectl rollout status deployment/app2 --timeout=180s &
+PID2=$!
+/usr/local/bin/k3s kubectl rollout status deployment/app3 --timeout=180s &
+PID3=$!
+(
+    until /usr/local/bin/k3s kubectl get deployment/traefik -n kube-system >/dev/null 2>&1; do
+        sleep 1
+    done
+    /usr/local/bin/k3s kubectl rollout status deployment/traefik -n kube-system --timeout=180s
+) &
+PID4=$!
 
-until /usr/local/bin/k3s kubectl get deployment/traefik -n kube-system >/dev/null 2>&1; do
-    sleep 1
-done
-/usr/local/bin/k3s kubectl rollout status deployment/traefik -n kube-system --timeout=180s
+wait "$PID1" "$PID2" "$PID3" "$PID4"
